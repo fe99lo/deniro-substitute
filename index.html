@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deniro Substitute — the failover leg</title>
+<meta name="description" content="Self-hostable node-mesh failover infrastructure for Deniro. Serves media and hot catalog when the Render leg is off; never touches credentials.">
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#111823; --line:#1f2a38; --ink:#e8eef5; --dim:#9fb0c3;
+    --green:#22c55e; --gold:#d4af37; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:960px;margin:0 auto;padding:0 clamp(1rem,4vw,2rem)}
+  header{padding:clamp(2.5rem,8vw,5rem) 0 1.5rem}
+  .kicker{color:var(--gold);font-family:var(--mono);font-size:clamp(.72rem,2vw,.85rem);letter-spacing:.18em;text-transform:uppercase}
+  h1{font-size:clamp(2rem,7vw,3.4rem);line-height:1.1;margin:.5rem 0 .8rem;letter-spacing:-.02em}
+  h1 .alt{color:var(--green)}
+  .lede{color:var(--dim);max-width:44rem;font-size:clamp(1rem,2.6vw,1.15rem)}
+  .chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.2rem}
+  .chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:.3rem .8rem;font-family:var(--mono);font-size:.78rem;color:var(--dim)}
+  .chip b{color:var(--green);font-weight:600}
+  section{padding:clamp(1.8rem,5vw,2.8rem) 0;border-top:1px solid var(--line)}
+  h2{font-size:clamp(1.25rem,4vw,1.6rem);margin-bottom:1rem}
+  h2 .n{color:var(--gold);font-family:var(--mono);margin-right:.5rem;font-size:.8em}
+  p{margin-bottom:.9rem;color:var(--dim)}
+  p strong{color:var(--ink)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:1rem;margin-top:1.2rem}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.1rem 1.2rem}
+  .card h3{font-size:.95rem;margin-bottom:.45rem;color:var(--ink)}
+  .card p{font-size:.9rem;margin:0}
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:1rem}
+  table{border-collapse:collapse;width:100%;min-width:520px;font-size:.9rem}
+  th,td{text-align:left;padding:.7rem .9rem;border-bottom:1px solid var(--line)}
+  th{color:var(--gold);font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;background:var(--panel)}
+  tr:last-child td{border-bottom:none}
+  td:first-child{color:var(--ink)}
+  .codebox{background:#070a0f;border:1px solid var(--line);border-radius:12px;padding:1rem 1.1rem;overflow-x:auto;margin-top:1rem}
+  pre{font-family:var(--mono);font-size:clamp(.78rem,2.4vw,.88rem);line-height:1.7;color:#cfe3cf;white-space:pre}
+  .cmt{color:#5b7291}
+  a{color:var(--green);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem}
+  @media (max-width:640px){.grid2{grid-template-columns:1fr}}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem 1.2rem}
+  .step .sn{font-family:var(--mono);color:var(--gold);font-size:.75rem;letter-spacing:.15em}
+  .step h3{margin:.35rem 0 .4rem;font-size:1rem}
+  .step p{font-size:.9rem;margin:0}
+  footer{border-top:1px solid var(--line);padding:2rem 0 3rem;color:var(--dim);font-size:.85rem}
+  footer .links{display:flex;flex-wrap:wrap;gap:1.2rem;margin-top:.6rem}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="kicker">Deniro · Infrastructure</div>
+  <h1>The <span class="alt">Substitute</span> leg</h1>
+  <p class="lede">A self-hostable node-mesh that keeps Deniro serving when the Render
+  leg is off. One signed command switches the site between legs — buyers never
+  notice, credentials are never touched, and users can provably delete their data.</p>
+  <div class="chips">
+    <span class="chip">CI <b>passing</b></span>
+    <span class="chip">release <b>v0.1.0</b></span>
+    <span class="chip">Rust · C++ · Python</span>
+    <span class="chip">control plane <b>free</b></span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2><span class="n">01</span>What it guarantees</h2>
+    <div class="tablewrap">
+      <table>
+        <tr><th>Guarantee</th><th>How</th></tr>
+        <tr><td>Passwords &amp; logins are never touched</td><td>Nodes store ciphertext media shards only. Auth and payment paths are never cached, spooled, or ingested. No credential store exists anywhere in the stack.</td></tr>
+        <tr><td>Buyers see no difference</td><td>The gateway is a transparent proxy in normal mode; when the leg switches, reads come from the mesh + cache and writes are durably spooled for replay.</td></tr>
+        <tr><td>The right to deletion is provable</td><td>Every object is sealed with a per-object key held outside the mesh. Deleting it crypto-shreds the object even if ciphertext copies survive on devices.</td></tr>
+        <tr><td>Admin stays in control</td><td>Every administrative action is Ed25519-signed, checked against a key whitelist, and appended to a tamper-evident audit chain a scheduled monitor verifies.</td></tr>
+        <tr><td>Bad nodes get flagged</td><td>Flag, drain, and retire commands remove a misbehaving device from the mesh while its data is re-protected by parity.</td></tr>
+        <tr><td>Zero hosting bill</td><td>Runs on hardware you already own (even laptops behind NAT), coordinated by free GitHub Actions minutes.</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">02</span>How an object is served</h2>
+    <div class="cards">
+      <div class="card"><h3>C++ slice engine</h3><p>Content-defined chunking (gear rolling hash) then Cauchy Reed–Solomon parity over GF(256): any k of k+m slices rebuild the object.</p></div>
+      <div class="card"><h3>Rust seal &amp; spread</h3><p>Each slice is sealed with XChaCha20-Poly1305 and placed by rendezvous hashing across distinct nodes. Bit-rot is detected at read time.</p></div>
+      <div class="card"><h3>Exact, high quality</h3><p>Slicing is byte-exact — no transcoding. Product photos and media display at full original quality while stored as minikilobyte shards.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">03</span>Operate it</h2>
+    <div class="grid2">
+      <div class="step"><div class="sn">STEP 1</div><h3>Deploy</h3><p>Grab the release tarball and run the installer on any Linux box — hardened systemd units, ciphertext-only data dir, no database required.</p></div>
+      <div class="step"><div class="sn">STEP 2</div><h3>Register</h3><p>List nodes and gateways in <span style="font-family:var(--mono)">fleet/nodes.json</span>. The scheduled monitor pings them every 15 minutes and opens an issue if anything stays down.</p></div>
+      <div class="step"><div class="sn">STEP 3</div><h3>Switch legs</h3><p>Actions → <b>switch-leg</b> → Run workflow. It probes the fleet, signs the command, and flips the site to the substitute leg — hot, and back again.</p></div>
+      <div class="step"><div class="sn">STEP 4</div><h3>Recover</h3><p>Switch back to <span style="font-family:var(--mono)">render</span> and replay the spooled writes. Every entry is fsync-durable and idempotent under replay.</p></div>
+    </div>
+    <div class="codebox"><pre><span class="cmt"># quickstart (x86_64 linux)</span>
+curl -LO https://github.com/fe99lo/deniro-substitute/releases/latest/download/substitute-linux-x86_64.tar.gz
+tar xzf substitute-linux-x86_64.tar.gz && cd substitute-linux-x86_64
+sudo ./deploy/install.sh          <span class="cmt"># sub-node + sub-gateway systemd units</span>
+pip install ./python              <span class="cmt"># subctl — the admin control plane</span>
+subctl keygen --out ./admin.seed  <span class="cmt"># Ed25519 admin identity</span></pre></div>
+  </section>
+
+  <section>
+    <h2><span class="n">04</span>License — creators stay protected</h2>
+    <p><strong>AGPL-3.0-or-later.</strong> Anyone may run, study, modify, and
+    redistribute Substitute — including commercially. The network-use clause
+    (section 13) means that anyone who runs a modified version as a service
+    must offer its source back to the users they serve. That keeps the mesh
+    open while making sure the original creators benefit: improvements flow
+    back, competitors cannot privatize the stack, and the authors retain the
+    option of separate commercial licensing, support contracts, and managed
+    offerings on request.</p>
+  </section>
+</main>
+
+<footer class="wrap">
+  <div>Deniro Substitute — built with Rust, C++, Python, Linux and GitHub Actions.</div>
+  <div class="links">
+    <a href="https://github.com/fe99lo/deniro-substitute">source</a>
+    <a href="https://github.com/fe99lo/deniro-substitute/releases">releases</a>
+    <a href="https://github.com/fe99lo/deniro-substitute/blob/main/RUNBOOK.md">runbook</a>
+    <a href="https://github.com/fe99lo/deniro-substitute/blob/main/ARCHITECTURE.md">architecture</a>
+    <a href="https://github.com/fe99lo/deniro">deniro</a>
+  </div>
+</footer>
+</body>
+</html>

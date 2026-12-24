@@ -8,7 +8,7 @@
 // pointer it did not receive. This makes the FFI boundary with Rust safe
 // and makes the engine embeddable anywhere (nodes, gateways, devices).
 //
-// License: MIT (c) Deniro / fe99lo
+// License: AGPL-3.0-or-later (c) Deniro / fe99lo
 #ifndef SLICEC_H
 #define SLICEC_H
 

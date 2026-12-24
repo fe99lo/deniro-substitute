@@ -7,7 +7,7 @@ name = "substitute-ctl"
 version = "0.1.0"
 description = "subctl — admin control plane CLI for the Deniro Substitute leg"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+license = { text = "AGPL-3.0-or-later" }
 dependencies = [
     "pynacl>=1.5",
     "requests>=2.31",

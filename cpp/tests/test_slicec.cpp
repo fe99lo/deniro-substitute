@@ -1,6 +1,6 @@
 // test_slicec.cpp — standalone C++ test harness for the Slice Engine.
 // Compile: g++ -std=c++17 -O2 -Wall -Wextra -Icpp cpp/tests/test_slicec.cpp cpp/slicec.cpp -o slicec_test
-// License: MIT (c) Deniro / fe99lo
+// License: AGPL-3.0-or-later (c) Deniro / fe99lo
 #include "../slicec.h"
 
 #include <cstdio>

@@ -13,7 +13,7 @@
 //   invertible, so ANY k of the k+m slices always reconstruct the object.
 // * The engine performs zero allocation. See slicec.h for the ABI contract.
 //
-// License: MIT (c) Deniro / fe99lo
+// License: AGPL-3.0-or-later (c) Deniro / fe99lo
 #include "slicec.h"
 
 #include <string.h>
