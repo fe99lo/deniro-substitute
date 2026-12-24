@@ -52,6 +52,8 @@ jobs:
           python-version: "3.11"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: install subctl (editable, with test extras)
+        run: pip install -e "./python[test]"
       - name: python side re-verifies committed fixture
         run: pytest python/tests/test_crosslang.py -q
       - name: rust side verifies the same fixture
