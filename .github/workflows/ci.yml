@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  cpp:
+    name: slicec (C++17)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build + run engine tests
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -Icpp \
+            cpp/tests/test_slicec.cpp cpp/slicec.cpp -o slicec_test
+          ./slicec_test
+
+  rust:
+    name: rust workspace
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: cargo test
+        run: cargo test --workspace --locked
+
+  python:
+    name: subctl (python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: install
+        run: pip install -e "./python[test]"
+      - name: pytest
+        run: pytest python/tests -q
+
+  cross-language:
+    name: cross-language ed25519 (python <-> rust)
+    runs-on: ubuntu-latest
+    needs: [rust, python]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: python side re-verifies committed fixture
+        run: pytest python/tests/test_crosslang.py -q
+      - name: rust side verifies the same fixture
+        run: cargo test -p sub-common --test cross_lang --locked
+
+  demo-build:
+    name: binaries build (release check)
+    runs-on: ubuntu-latest
+    needs: [cpp, rust]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p sub-node -p sub-gateway -p sub-slice --locked
+      - name: engine self-test via CLI
+        run: ./target/release/sub-slice selftest
+      - name: smoke — node boots and answers /health
+        run: |
+          ./target/release/sub-node serve --port 7399 --data-dir /tmp/smoke-node \
+            --node-id smoke --cap-mb 64 &
+          sleep 1
+          curl -fsS http://127.0.0.1:7399/health | grep -q '"rail":"substitute"'
+          ./target/release/sub-slice selftest

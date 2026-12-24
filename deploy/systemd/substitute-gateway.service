@@ -1,0 +1,39 @@
+[Unit]
+Description=Deniro Substitute gateway (leg switch edge)
+Documentation=https://github.com/fe99lo/deniro-substitute
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=substitute
+Group=substitute
+Environment=SUB_MODE=origin
+Environment=SUB_ORIGIN_URL=https://deniro.onrender.com
+Environment=SUB_NODES=node-a=http://127.0.0.1:7331
+Environment=SUB_NODE_TOKEN=changeme-node-token
+ExecStart=/usr/local/bin/sub-gateway serve --port 8080 --data-dir /var/lib/substitute/gateway --admin-pubkeys /etc/substitute/admin_pubkeys.txt
+Restart=always
+RestartSec=3
+
+# ── hardening ──
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/substitute
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

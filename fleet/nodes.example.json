@@ -1,0 +1,9 @@
+{
+  "_comment": "Register fleet nodes here; the scheduled fleet-heartbeat workflow pings every entry. node-a/gw-1 localhost entries are the local demo default.",
+  "nodes": [
+    { "id": "node-a", "url": "http://127.0.0.1:7331", "tier": "always-on" }
+  ],
+  "gateways": [
+    { "id": "gw-1", "url": "http://127.0.0.1:8080" }
+  ]
+}

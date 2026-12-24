@@ -1,0 +1,82 @@
+name: fleet-heartbeat
+
+# The zero-cost control plane: this repo is public, so scheduled Actions
+# minutes are free. Every 15 minutes the monitor pings every registered
+# node, records fleet state, and opens an issue when nodes stay down.
+# Admins add nodes by editing fleet/nodes.json.
+#
+# While only loopback/private (demo) nodes are registered, the monitor
+# idles: no state commits, no fleet-degraded issues — a fresh checkout
+# must not look like an outage.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: fleet-heartbeat
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: install subctl
+        run: pip install -e "./python"
+      - name: gate - idle unless a publicly routable node is registered
+        id: gate
+        run: |
+          PUB=$(python3 python/substitute_ctl/gate.py fleet/nodes.json)
+          echo "public_nodes=$PUB" >> "$GITHUB_OUTPUT"
+          if [ "$PUB" = "no" ]; then
+            echo "monitor idle: fleet/nodes.json has only loopback/private (demo) nodes — register a real node to activate the monitor"
+          fi
+      - name: ping fleet (probe + commit state)
+        if: steps.gate.outputs.public_nodes == 'yes'
+        id: ping
+        run: |
+          set +e
+          python3 python/substitute_ctl/cli.py ping --fleet fleet/nodes.json --probe --commit
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+          cat fleet/state.json
+        continue-on-error: true
+      - name: commit fleet state
+        if: steps.gate.outputs.public_nodes == 'yes'
+        run: |
+          git config user.name "substitute-monitor"
+          git config user.email "actions@users.noreply.github.com"
+          git add fleet/state.json
+          git diff --cached --quiet && echo "no changes" || git commit -m "monitor: fleet state snapshot $(date -u +%FT%TZ)"
+          git push
+      - name: open issue when the fleet is degraded
+        if: steps.gate.outputs.public_nodes == 'yes'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          DOWN=$(python3 -c "import json;print(json.load(open('fleet/state.json'))['down'])" 2>/dev/null || echo 0)
+          TOTAL=$(python3 -c "import json;print(json.load(open('fleet/state.json'))['total'])" 2>/dev/null || echo 0)
+          if [ "$DOWN" -gt 0 ]; then
+            EXISTING=$(gh issue list --state open --label fleet-degraded --json number --jq 'length' 2>/dev/null || echo 0)
+            if [ "$EXISTING" -eq 0 ]; then
+              gh issue create \
+                --title "fleet degraded: $DOWN/$TOTAL nodes down" \
+                --label fleet-degraded \
+                --body "The scheduled monitor found $DOWN of $TOTAL nodes unreachable. Check \`fleet/state.json\` for the per-node detail, then \`subctl ping --probe\` locally. Do NOT switch the leg to substitute while probes fail."
+            fi
+          else
+            EXISTING=$(gh issue list --state open --label fleet-degraded --json number --jq 'length' 2>/dev/null || echo 0)
+            if [ "$EXISTING" -gt 0 ]; then
+              gh issue list --state open --label fleet-degraded --json number --jq '.[].number' | while read n; do
+                gh issue close "$n" -c "fleet recovered: all $TOTAL nodes up"
+              done
+            fi
+          fi

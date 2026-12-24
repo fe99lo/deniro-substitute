@@ -1,0 +1,36 @@
+[Unit]
+Description=Deniro Substitute storage node (ciphertext shard store)
+Documentation=https://github.com/fe99lo/deniro-substitute
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=substitute
+Group=substitute
+Environment=SUB_NODE_TOKEN=changeme-node-token
+ExecStart=/usr/local/bin/sub-node serve --port 7331 --data-dir /var/lib/substitute/node --cap-mb 4096 --admin-pubkeys /etc/substitute/admin_pubkeys.txt
+Restart=always
+RestartSec=3
+
+# ── hardening: node stores only ciphertext, runs with least privilege ──
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/substitute
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

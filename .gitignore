@@ -1,0 +1,22 @@
+# Rust
+/target
+**/*.rs.bk
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+
+# runtime data (never commit node storage, keys, spools, manifests)
+sub-node-data/
+sub-contributor-data/
+sub-gateway-data/
+admin.seed
+admin_pubkeys.txt
+*.key
+
+# editors / OS
+.DS_Store

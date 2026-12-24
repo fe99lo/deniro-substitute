@@ -1,0 +1,7 @@
+{
+  "seed_b64": "9xSmAiRNbn5QNDUaTH/6HAsooMChcH1rDEiAyzti3Ys=",
+  "pubkey_b64": "LVrFjH9Y4ZmYLc86TSAjJMlpuxK9RVAM7Mynms/hPPQ=",
+  "payload_b64": "ZGVuaXJvLXN1YnN0aXR1dGUtY3Jvc3MtbGFuZy12MQ==",
+  "sig_b64": "m4IvElXmI3qGdiKV0bJfcSKcmEY0uDN3bu6tTxYeUNQYZZ1Lp4HcolRn6Vuh3ZEkAN75fLNmGF01LmqwHVK3Aw==",
+  "_note": "throwaway test key; python-generated, verified by both PyNaCl and ed25519-dalek in CI"
+}

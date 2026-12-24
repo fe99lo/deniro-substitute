@@ -1,0 +1,109 @@
+name: switch-leg
+
+# One-click failover: Actions -> switch-leg -> Run workflow.
+# Admin picks the leg, the gateway URL, and a reason. The SwitchLeg command
+# is signed here by subctl using the admin seed stored in the repo secret
+# SUB_ADMIN_SEED (the hex contents of admin.seed from `subctl keygen`),
+# then the gateway's /api/health is checked to confirm the new leg.
+#
+# Safety interlock: switching TO substitute requires every fleet node to
+# pass the ping + audit-head probe (exit 0), per RUNBOOK.md. The command
+# itself is Ed25519-signed and recorded in the gateway's hash-chained
+# audit log; the reason below is attached to this run's summary.
+
+on:
+  workflow_dispatch:
+    inputs:
+      leg:
+        description: "Leg to activate"
+        required: true
+        type: choice
+        default: render
+        options:
+          - render
+          - substitute
+      gateway_url:
+        description: "Gateway base URL (e.g. https://gw.example.com)"
+        required: true
+        type: string
+      reason:
+        description: "Why (recorded on this run's summary; the signed command lands in the audit chain)"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: switch-leg-${{ github.event.inputs.gateway_url }}
+  cancel-in-progress: false
+
+jobs:
+  switch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: install subctl
+        run: pip install -e "./python"
+
+      - name: guard - SUB_ADMIN_SEED secret must exist
+        env:
+          SEED_PRESENT: ${{ secrets.SUB_ADMIN_SEED != '' }}
+        run: |
+          if [ "$SEED_PRESENT" != "true" ]; then
+            echo "::error::Repo secret SUB_ADMIN_SEED is not set. Run 'subctl keygen --out ./admin.seed' locally, put its hex contents into a repo secret named SUB_ADMIN_SEED, and whitelist the printed public key in admin_pubkeys.txt on the gateway."
+            exit 1
+          fi
+
+      - name: pre-flight - fleet must be fully healthy before going to substitute
+        if: inputs.leg == 'substitute'
+        env:
+          FLEET_FILE: fleet/nodes.json
+        run: |
+          # exits 1 if any node is down, 3 if audit heads diverge -> no switch
+          python3 python/substitute_ctl/cli.py ping --fleet "$FLEET_FILE" --probe
+
+      - name: switch the leg (signed SwitchLeg)
+        env:
+          SUB_ADMIN_SEED: ${{ secrets.SUB_ADMIN_SEED }}
+          GW_URL: ${{ inputs.gateway_url }}
+          LEG: ${{ inputs.leg }}
+        run: |
+          umask 077
+          SEED_FILE="$(mktemp)"
+          printf '%s' "$SUB_ADMIN_SEED" > "$SEED_FILE"
+          trap 'rm -f "$SEED_FILE"' EXIT
+          subctl switch --key "$SEED_FILE" --gateway "$GW_URL" --leg "$LEG"
+
+      - name: verify - gateway must report the requested leg
+        env:
+          GW_URL: ${{ inputs.gateway_url }}
+          LEG: ${{ inputs.leg }}
+        run: |
+          GOT=$(curl -fsS "$GW_URL/api/health" | python3 -c "import json,sys;print(json.load(sys.stdin).get('leg'))")
+          echo "gateway reports leg: $GOT (wanted: $LEG)"
+          [ "$GOT" = "$LEG" ] || { echo "::error::leg mismatch after switch"; exit 1; }
+
+      - name: summary
+        env:
+          GW_URL: ${{ inputs.gateway_url }}
+          LEG: ${{ inputs.leg }}
+          REASON: ${{ inputs.reason }}
+        run: |
+          {
+            echo "## Leg switch complete"
+            echo ""
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| **Active leg** | \`$LEG\` |"
+            echo "| **Gateway** | \`$GW_URL\` |"
+            echo "| **Reason** | $REASON |"
+            echo "| **Actor** | @${{ github.actor }} |"
+            echo "| **Run** | ${{ github.run_id }} |"
+            echo ""
+            echo "Rollback: re-run this workflow with \`leg = render\`; once the Render leg is healthy, replay spooled writes with \`subctl spool-replay\`."
+          } >> "$GITHUB_STEP_SUMMARY"

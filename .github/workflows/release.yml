@@ -1,0 +1,34 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: build release binaries
+        run: cargo build --release -p sub-node -p sub-gateway -p sub-slice --locked
+      - name: engine self-test
+        run: ./target/release/sub-slice selftest
+      - name: package
+        run: |
+          mkdir -p dist/substitute-linux-x86_64
+          cp target/release/sub-node target/release/sub-gateway target/release/sub-slice dist/substitute-linux-x86_64/
+          cp -r deploy dist/substitute-linux-x86_64/
+          cp README.md RUNBOOK.md LICENSE dist/substitute-linux-x86_64/ 2>/dev/null || true
+          tar czf substitute-linux-x86_64.tar.gz -C dist substitute-linux-x86_64
+          sha256sum substitute-linux-x86_64.tar.gz > substitute-linux-x86_64.tar.gz.sha256
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            substitute-linux-x86_64.tar.gz
+            substitute-linux-x86_64.tar.gz.sha256
+          generate_release_notes: true

@@ -1,0 +1,32 @@
+[package]
+name = "sub-gateway"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+sub-common = { path = "../sub-common" }
+sub-slice = { path = "../sub-slice" }
+axum = { workspace = true }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+blake3 = { workspace = true }
+hex = { workspace = true }
+rand = { workspace = true }
+ed25519-dalek = { workspace = true }
+reqwest = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+clap = { workspace = true }
+lru = { workspace = true }
+regex = { workspace = true }
+base64 = { workspace = true }
+http = { workspace = true }
+anyhow = { workspace = true }
+
+[dev-dependencies]
+tower = { version = "0.4", features = ["util"] }
+sub-node = { path = "../sub-node" }
+ed25519-dalek = { workspace = true }
+rand = { workspace = true }

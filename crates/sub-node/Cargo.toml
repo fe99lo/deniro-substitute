@@ -1,0 +1,26 @@
+[package]
+name = "sub-node"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+sub-common = { path = "../sub-common" }
+sub-slice = { path = "../sub-slice" }
+axum = { workspace = true }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+blake3 = { workspace = true }
+hex = { workspace = true }
+reqwest = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+clap = { workspace = true }
+lru = { workspace = true }
+anyhow = { workspace = true }
+
+[dev-dependencies]
+rand = { workspace = true }
+ed25519-dalek = { workspace = true }
+tower = { version = "0.4", features = ["util"] }
