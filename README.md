@@ -153,4 +153,4 @@ Next (tracked in docs/SCALE.md): NAT-friendly contributor read relays,
 Postgres-backed manifest mirror, multi-region gateway admission, chunk-level
 dedup across re-uploads.
 
-MIT licensed. Built for Deniro by Felix Onkangi (fe99lo).
+AGPL-3.0-or-later licensed. Built for Deniro by Felix Onkangi (fe99lo).
